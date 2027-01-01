@@ -21,6 +21,7 @@ input[type=range]{width:100%;accent-color:var(--acc)}p{color:var(--mute);margin:
 <video id="cam" playsinline muted hidden></video><canvas id="view" width="1080" height="1350" hidden></canvas><img id="shot" alt="찍은 사진" hidden><img id="ref" alt="레퍼런스" hidden>
 </div>
 <div class="row"><label class="b">레퍼런스 고르기<input id="rf" type="file" accept="image/*"></label><label class="b p">기본 카메라로 찍기<input id="cf" type="file" accept="image/*" capture="environment"></label></div>
+<div class="row"><button class="z" data-z="1">1x</button><button class="z p" data-z="2">2x</button><button class="z" data-z="3">3x</button></div>
 <p>레퍼런스 진하기<input id="op" type="range" min="0" max="100" value="40" aria-label="레퍼런스 진하기"></p>
 <div class="row"><button id="live">실시간 카메라 켜기</button><button id="snap" hidden>촬영</button><button id="save" hidden>저장</button></div>
 <p id="msg" role="status"></p>
@@ -40,10 +41,12 @@ $('rf').onchange=e=>pick(e.target.files[0],'ref');
 $('cf').onchange=e=>{stop();$('save').hidden=true;pick(e.target.files[0],'shot')};
 $('op').oninput=e=>$('ref').style.opacity=e.target.value/100;
 const draw=()=>{if(!stream)return;const v=$('cam'),W=v.videoWidth,H=v.videoHeight;if(W){const w=Math.min(W,H*.8),h=w*1.25;$('view').getContext('2d').drawImage(v,(W-w)/2,(H-h)/2,w,h,0,0,1080,1350)}requestAnimationFrame(draw)};
+let zoom=2;const setZoom=async()=>{if(!stream)return;const t=stream.getVideoTracks()[0];try{await t.applyConstraints({advanced:[{zoom}]})}catch(e){}
+$('msg').textContent=t.getSettings().zoom===zoom?'카메라 켜짐, '+zoom+'x':'이 화면에서는 '+zoom+'x를 설정할 수 없어요.'};
+document.querySelectorAll('.z').forEach(b=>b.onclick=()=>{zoom=+b.dataset.z;document.querySelectorAll('.z').forEach(o=>o.classList.toggle('p',o===b));setZoom()});
 $('live').onclick=async()=>{try{stop();stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment',width:{ideal:1920},height:{ideal:1440}}});
-const t=stream.getVideoTracks()[0];try{if(t.getCapabilities().zoom)await t.applyConstraints({advanced:[{zoom:2}]})}catch(e){}
 const c=$('cam');c.srcObject=stream;c.hidden=false;$('shot').hidden=true;$('snap').hidden=false;await c.play();$('view').hidden=false;draw();
-$('msg').textContent=t.getSettings().zoom===2?'카메라 켜짐, 2x':'카메라 켜짐. 2x는 자동 설정이 안 돼요.'}
+await setZoom()}
 catch(e){$('msg').textContent='여기서는 실시간 카메라를 쓸 수 없어요. 설정에서 Safari의 카메라 권한을 확인하세요.'}};
 $('snap').onclick=()=>{const v=$('cam'),W=v.videoWidth,H=v.videoHeight;if(!W)return;const w=Math.min(W,H*.8),h=w*1.25,c=document.createElement('canvas');c.width=w;c.height=h;
 c.getContext('2d').drawImage(v,(W-w)/2,(H-h)/2,w,h,0,0,w,h);c.toBlob(b=>{blob=b;stop();pick(b,'shot');$('save').hidden=false;$('msg').textContent='촬영했어요.'},'image/jpeg',.95)};
