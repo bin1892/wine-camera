@@ -24,11 +24,18 @@ input[type=range]{width:100%;accent-color:var(--acc)}p{color:var(--mute);margin:
 <p>레퍼런스 진하기<input id="op" type="range" min="0" max="100" value="40" aria-label="레퍼런스 진하기"></p>
 <div class="row"><button id="live">실시간 카메라 켜기</button><button id="snap" hidden>촬영</button><button id="save" hidden>저장</button></div>
 <p id="msg" role="status"></p>
-<p>2x, 플래시 끄기. 폰과 잔은 25~35cm, 잔과 여자친구는 70cm~1m. 술 표면보다 살짝 위에서 15도 내려다보세요. 기본 카메라로 찍으면 화질이 가장 좋고, 찍은 사진 위에 레퍼런스가 겹쳐 보여요. 레퍼런스는 사진 부분만 잘라서 고르세요.</p>
+<p id="tip">레퍼런스를 고르면 비율, 밝기, 색감에 맞춘 설명이 여기에 나와요. 사진 부분만 잘라서 고르세요.</p>
 </main><script>
 const $=i=>document.getElementById(i);let stream,blob,dl;
 const stop=()=>{stream&&stream.getTracks().forEach(t=>t.stop());stream=null;$('cam').hidden=$('view').hidden=$('snap').hidden=true};
 const pick=(f,el)=>{if(!f)return;$(el).src=URL.createObjectURL(f);$(el).hidden=false};
+$('ref').onload=()=>{const im=$('ref'),r=im.naturalWidth/im.naturalHeight,c=document.createElement('canvas');c.width=c.height=50;
+const x=c.getContext('2d');x.drawImage(im,0,0,50,50);const d=x.getImageData(0,0,50,50).data;let R=0,G=0,B=0;for(let i=0;i<d.length;i+=4){R+=d[i];G+=d[i+1];B+=d[i+2]}
+const n=2500,L=(.3*R+.6*G+.1*B)/n,w=(R-B)/n;
+$('tip').textContent=[r<.7?'세로로 긴 사진이라 4:5 화면에선 위아래가 잘려요.':r<.95?'세로 사진이에요. 폰을 세워서 찍으세요.':r<1.1?'정사각형에 가까운 사진이라 4:5 화면에선 좌우가 조금 잘려요.':'가로 사진이라 4:5 화면에선 좌우가 많이 잘려요.',
+L<80?'어두운 분위기예요. 플래시는 끄고, 기본 카메라에선 노출을 -0.7 정도로 낮추세요.':L<150?'중간 밝기예요. 플래시는 끄고 얼굴에 은은한 빛이 닿게 하세요.':'밝은 분위기예요. 창가나 밝은 조명 앞에서 찍고, 노출은 +0.3 정도로 올려보세요.',
+w>20?'따뜻한 색감이에요. 전구색 조명이 잘 어울려요.':w<-10?'차가운 색감이에요. 흐린 날의 빛이나 흰 조명이 어울려요.':'색감은 중립에 가까워요. 자연광이 어울려요.',
+'인물 크기와 위치는 레퍼런스를 40% 정도로 겹쳐 맞추세요.'].join(' ')};
 $('rf').onchange=e=>pick(e.target.files[0],'ref');
 $('cf').onchange=e=>{stop();$('save').hidden=true;pick(e.target.files[0],'shot')};
 $('op').oninput=e=>$('ref').style.opacity=e.target.value/100;
