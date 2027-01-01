@@ -38,7 +38,7 @@ L<80?'어두운 분위기예요. 플래시는 끄고, 기본 카메라에선 노
 w>20?'따뜻한 색감이에요. 전구색 조명이 잘 어울려요.':w<-10?'차가운 색감이에요. 흐린 날의 빛이나 흰 조명이 어울려요.':'색감은 중립에 가까워요. 자연광이 어울려요.',
 '인물 크기와 위치는 레퍼런스를 40% 정도로 겹쳐 맞추세요.'].join(' ')};
 $('rf').onchange=e=>pick(e.target.files[0],'ref');
-$('cf').onchange=e=>{stop();$('save').hidden=true;pick(e.target.files[0],'shot')};
+$('cf').onchange=e=>{const f=e.target.files[0];if(!f)return;stop();blob=f;pick(f,'shot');$('save').hidden=false;$('msg').textContent='저장을 누른 뒤 ‘이미지 저장’을 고르세요.';e.target.value=''};
 $('op').oninput=e=>$('ref').style.opacity=e.target.value/100;
 const draw=()=>{if(!stream)return;const v=$('cam'),W=v.videoWidth,H=v.videoHeight;if(W){const w=Math.min(W,H*.8),h=w*1.25;$('view').getContext('2d').drawImage(v,(W-w)/2,(H-h)/2,w,h,0,0,1080,1350)}requestAnimationFrame(draw)};
 let zoom=2;const setZoom=async()=>{if(!stream)return;const t=stream.getVideoTracks()[0];try{await t.applyConstraints({advanced:[{zoom}]})}catch(e){}
