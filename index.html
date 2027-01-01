@@ -10,7 +10,7 @@
 *{box-sizing:inherit}body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 -apple-system,"Apple SD Gothic Neo",sans-serif}
 main{max-width:420px;margin:auto;padding:14px}h1{font:600 22px/1.3 "AppleMyungjo",serif;margin:0 0 10px}
 #v{position:relative;aspect-ratio:4/5;background:#171010;overflow:hidden;border-radius:6px}
-#v>*{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}#ref{opacity:.4}
+#v>*{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}#ref{opacity:.4}#cam{opacity:0}
 [hidden]{display:none!important}
 .row{display:flex;gap:8px;margin-top:10px}button,label.b{flex:1;text-align:center;border:1px solid var(--acc);background:none;color:var(--fg);border-radius:8px;padding:11px;font:inherit}
 .p{background:var(--acc)!important;color:var(--on)!important}input[type=file]{position:absolute;opacity:0;width:1px}
@@ -18,41 +18,24 @@ input[type=range]{width:100%;accent-color:var(--acc)}p{color:var(--mute);margin:
 </style></head><body><main>
 <h1>와인잔 구도 카메라</h1>
 <div id="v">
-<video id="cam" playsinline muted hidden></video><img id="shot" alt="찍은 사진" hidden><img id="ref" alt="레퍼런스" hidden>
-<canvas id="edge" width="400" height="500" hidden></canvas>
-<svg id="glass" viewBox="0 0 400 500" fill="none" stroke="#ffe2a8" stroke-width="2" stroke-dasharray="7 5">
-<path d="M70 90Q200 66 330 90C345 160 390 240 372 310C350 405 270 425 200 425S50 405 28 310C10 240 55 160 70 90ZM200 425V500"/>
-<ellipse cx="200" cy="325" rx="140" ry="33"/><ellipse cx="200" cy="178" rx="48" ry="62"/>
-<circle cx="90" cy="265" r="25"/><circle cx="310" cy="265" r="25"/>
-<g fill="#ffe2a8" stroke="none" font-size="13" text-anchor="middle"><text x="200" y="110">얼굴</text><text x="90" y="270">손</text><text x="310" y="270">손</text><text x="200" y="330">술 표면</text></g></svg>
+<video id="cam" playsinline muted hidden></video><canvas id="view" width="1080" height="1350" hidden></canvas><img id="shot" alt="찍은 사진" hidden><img id="ref" alt="레퍼런스" hidden>
 </div>
 <div class="row"><label class="b">레퍼런스 고르기<input id="rf" type="file" accept="image/*"></label><label class="b p">기본 카메라로 찍기<input id="cf" type="file" accept="image/*" capture="environment"></label></div>
-<div class="row"><button id="mode">가이드: 와인잔</button></div>
 <p>레퍼런스 진하기<input id="op" type="range" min="0" max="100" value="40" aria-label="레퍼런스 진하기"></p>
-<div class="row"><button id="live">실시간 가이드 켜기</button><button id="snap" hidden>촬영</button><button id="save" hidden>저장</button></div>
+<div class="row"><button id="live">실시간 카메라 켜기</button><button id="snap" hidden>촬영</button><button id="save" hidden>저장</button></div>
 <p id="msg" role="status"></p>
-<p>2x, 플래시 끄기. 폰과 잔은 25~35cm, 잔과 여자친구는 70cm~1m. 술 표면보다 살짝 위에서 15도 내려다보세요. 기본 카메라로 찍으면 화질이 가장 좋고, 찍은 사진 위에 가이드가 겹쳐 보여요. 레퍼런스는 사진 부분만 잘라서 고르세요.</p>
+<p>2x, 플래시 끄기. 폰과 잔은 25~35cm, 잔과 여자친구는 70cm~1m. 술 표면보다 살짝 위에서 15도 내려다보세요. 기본 카메라로 찍으면 화질이 가장 좋고, 찍은 사진 위에 레퍼런스가 겹쳐 보여요. 레퍼런스는 사진 부분만 잘라서 고르세요.</p>
 </main><script>
 const $=i=>document.getElementById(i);let stream,blob,dl;
-const stop=()=>{stream&&stream.getTracks().forEach(t=>t.stop());stream=null;$('cam').hidden=$('snap').hidden=true};
+const stop=()=>{stream&&stream.getTracks().forEach(t=>t.stop());stream=null;$('cam').hidden=$('view').hidden=$('snap').hidden=true};
 const pick=(f,el)=>{if(!f)return;$(el).src=URL.createObjectURL(f);$(el).hidden=false};
-const names={edge:'레퍼런스 윤곽선',glass:'와인잔',off:'끄기'};let mode='glass',hasEdge=false;
-const show=m=>{mode=m;$('edge').toggleAttribute('hidden',m!=='edge');$('glass').toggleAttribute('hidden',m!=='glass');$('mode').textContent='가이드: '+names[m]};
-$('mode').onclick=()=>show(mode==='edge'?'glass':mode==='glass'?'off':hasEdge?'edge':'glass');
-$('ref').onload=()=>{const im=$('ref'),W=400,H=500,x=$('edge').getContext('2d'),k=Math.max(W/im.naturalWidth,H/im.naturalHeight),w=im.naturalWidth*k,h=im.naturalHeight*k;
-x.clearRect(0,0,W,H);x.filter='blur(1px)';x.drawImage(im,(W-w)/2,(H-h)/2,w,h);x.filter='none';
-const d=x.getImageData(0,0,W,H).data,g=new Float32Array(W*H),m=new Float32Array(W*H),o=x.createImageData(W,H);
-for(let i=0;i<W*H;i++)g[i]=.3*d[i*4]+.6*d[i*4+1]+.1*d[i*4+2];
-for(let y=1;y<H-1;y++)for(let c=1;c<W-1;c++){const i=y*W+c;m[i]=Math.hypot(g[i+1]-g[i-1],g[i+W]-g[i-W])}
-const t=Float32Array.from(m).sort()[Math.floor(W*H*.92)];
-for(let i=0;i<W*H;i++)if(m[i]>t&&m[i]>8)o.data.set([255,215,120,230],i*4);
-x.putImageData(o,0,0);hasEdge=true;$('op').value=0;im.style.opacity=0;show('edge')};
 $('rf').onchange=e=>pick(e.target.files[0],'ref');
 $('cf').onchange=e=>{stop();$('save').hidden=true;pick(e.target.files[0],'shot')};
 $('op').oninput=e=>$('ref').style.opacity=e.target.value/100;
+const draw=()=>{if(!stream)return;const v=$('cam'),W=v.videoWidth,H=v.videoHeight;if(W){const w=Math.min(W,H*.8),h=w*1.25;$('view').getContext('2d').drawImage(v,(W-w)/2,(H-h)/2,w,h,0,0,1080,1350)}requestAnimationFrame(draw)};
 $('live').onclick=async()=>{try{stop();stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment',width:{ideal:1920},height:{ideal:1440}}});
 const t=stream.getVideoTracks()[0];try{if(t.getCapabilities().zoom)await t.applyConstraints({advanced:[{zoom:2}]})}catch(e){}
-const c=$('cam');c.srcObject=stream;c.hidden=false;$('shot').hidden=true;$('snap').hidden=false;await c.play();
+const c=$('cam');c.srcObject=stream;c.hidden=false;$('shot').hidden=true;$('snap').hidden=false;await c.play();$('view').hidden=false;draw();
 $('msg').textContent=t.getSettings().zoom===2?'카메라 켜짐, 2x':'카메라 켜짐. 2x는 자동 설정이 안 돼요.'}
 catch(e){$('msg').textContent='여기서는 실시간 카메라를 쓸 수 없어요. 설정에서 Safari의 카메라 권한을 확인하세요.'}};
 $('snap').onclick=()=>{const v=$('cam'),W=v.videoWidth,H=v.videoHeight;if(!W)return;const w=Math.min(W,H*.8),h=w*1.25,c=document.createElement('canvas');c.width=w;c.height=h;
